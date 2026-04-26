@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Construction Expense Tracker</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f8; color: #222; font-size: 15px; }
+    header { background: #1f3b57; color: white; padding: 16px; text-align: center; }
+    .container { max-width: 1250px; margin: auto; padding: 12px; }
+    .card { background: white; padding: 16px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    label { font-size: 13px; font-weight: bold; }
+    input, select, textarea { width: 100%; padding: 13px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+    button { background: #1f7a4d; color: white; border: none; padding: 13px 16px; border-radius: 8px; cursor: pointer; font-weight: bold; margin: 4px 2px; font-size: 15px; width: auto; }
+    .btn-danger { background: #b3261e; }
+    .btn-blue { background: #1f5faa; }
+    .btn-small { padding: 7px 10px; font-size: 12px; width: auto; }
+    .btn-orange { background: #b36b00; }
+    .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .summary-box { background: #eef3f8; padding: 14px; border-radius: 8px; text-align: center; }
+    .summary-box h3 { margin: 0; font-size: 14px; color: #555; }
+    .summary-box p { margin: 8px 0 0; font-size: 20px; font-weight: bold; }
+    table { width: 100%; border-collapse: collapse; background: white; }
+    th, td { border: 1px solid #ddd; padding: 8px; font-size: 13px; text-align: left; white-space: nowrap; }
+    th { background: #1f3b57; color: white; position: sticky; top: 0; }
+    .paid { color: green; font-weight: bold; }
+    .unpaid { color: red; font-weight: bold; }
+    .partial { color: #b36b00; font-weight: bold; }
+    .table-wrap { overflow-x: auto; max-height: 520px; -webkit-overflow-scrolling: touch; }
+    .filter-row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; align-items: end; }
+    @media (max-width: 800px) {
+      body { font-size: 14px; }
+      header { padding: 12px; }
+      header h1 { font-size: 19px; margin: 6px 0; }
+      header p { font-size: 13px; margin: 4px 0; }
+      .container { padding: 8px; }
+      .card { padding: 12px; border-radius: 8px; }
+      .grid, .summary, .filter-row { grid-template-columns: 1fr; gap: 10px; }
+      .summary-box { padding: 12px; }
+      .summary-box p { font-size: 18px; }
+      button { width: 100%; margin: 5px 0; }
+      div[style*="grid-column"] { grid-column: span 1 !important; }
+      .table-wrap { max-height: none; border: 1px solid #ddd; border-radius: 8px; }
+      table { min-width: 1050px; }
+      th, td { font-size: 12px; padding: 7px; }
+    }
+
+    @media (max-width: 480px) {
+      header h1 { font-size: 17px; }
+      h2 { font-size: 17px; }
+      input, select, textarea { font-size: 16px; padding: 12px; }
+      table { min-width: 1100px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Construction Project Expense Tracker</h1>
+    <p>Daily Entry | Project Summary | Paid / Unpaid | CSV Export</p>
+  </header>
+
+  <div class="container">
+    <div class="card">
+      <h2>Expense Entry</h2>
+      <p style="font-size:13px;color:#666;margin-top:-5px;">Suggestions will appear automatically when you type previously entered Project, Activity, Vendor, or Entered By names.</p>
+      <div class="grid">
+        <div><label>Date</label><input type="date" id="date" /></div>
+        <div><label>Project Name</label><input type="text" id="project" list="projectSuggestions" placeholder="Eg: Residential Villa" />
+          <datalist id="projectSuggestions"></datalist></div>
+        <div><label>Work / Activity</label><input type="text" id="activity" list="activitySuggestions" placeholder="Eg: Masonry, Plumbing" />
+          <datalist id="activitySuggestions"></datalist></div>
+        <div>
+          <label>Expense Category</label>
+          <select id="category">
+            <option>Material</option><option>Labour</option><option>Transport</option>
+            <option>Subcontractor</option><option>Tools & Equipment</option>
+            <option>Food / Welfare</option><option>Other</option>
+          </select>
+        </div>
+        <div><label>Paid To / Vendor Name</label><input type="text" id="paidTo" list="vendorSuggestions" placeholder="Name of person/vendor" />
+          <datalist id="vendorSuggestions"></datalist></div>
+        <div><label>Bill / Invoice No.</label><input type="text" id="billNo" placeholder="Optional" /></div>
+        <div><label>Amount</label><input type="number" id="amount" placeholder="0.00" /></div>
+        <div>
+          <label>Payment Status</label>
+          <select id="status"><option>Paid</option><option>Unpaid</option><option>Partially Paid</option></select>
+        </div>
+        <div>
+          <label>Payment Mode</label>
+          <select id="mode"><option>Cash</option><option>Bank Transfer</option><option>UPI</option><option>Cheque</option><option>Credit</option></select>
+        </div>
+        <div><label>Entered By</label><input type="text" id="enteredBy" list="enteredBySuggestions" placeholder="Manager / Staff Name" />
+          <datalist id="enteredBySuggestions"></datalist></div>
+        <div style="grid-column: span 2;"><label>Remarks</label><textarea id="remarks" rows="1" placeholder="Any remarks"></textarea></div>
+      </div>
+      <br />
+      <button onclick="addExpense()">Add Expense</button>
+      <button class="btn-blue" onclick="downloadCSV()">Download Excel / CSV</button>
+      <button class="btn-danger" onclick="clearAll()">Clear All Data</button>
+    </div>
+
+    <div class="card summary">
+      <div class="summary-box"><h3>Total Expense</h3><p id="totalExpense">0.00</p></div>
+      <div class="summary-box"><h3>Total Paid</h3><p id="totalPaid">0.00</p></div>
+      <div class="summary-box"><h3>Total Unpaid / Balance</h3><p id="totalUnpaid">0.00</p></div>
+      <div class="summary-box"><h3>No. of Entries</h3><p id="entryCount">0</p></div>
+    </div>
+
+    <div class="card">
+      <h2>Project Wise Summary</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Sl No</th><th>Project</th><th>Total Expense</th><th>Paid</th><th>Unpaid / Balance</th><th>No. of Entries</th>
+            </tr>
+          </thead>
+          <tbody id="projectSummaryTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Expense List</h2>
+      <p style="font-size:13px;color:#666;margin-top:-5px;">On mobile, swipe left/right to view the full table. For unpaid or partial entries, use “Update Status” or “Mark Paid”.</p>
+      <div class="filter-row">
+        <div>
+          <label>Search</label>
+          <input type="text" id="search" placeholder="Search project, vendor, activity..." onkeyup="renderAll()" />
+        </div>
+        <div>
+          <label>Filter by Project</label>
+          <select id="projectFilter" onchange="renderAll()">
+            <option value="">All Projects</option>
+          </select>
+        </div>
+        <div>
+          <label>Filter by Status</label>
+          <select id="statusFilter" onchange="renderAll()">
+            <option value="">All Status</option>
+            <option>Paid</option>
+            <option>Unpaid</option>
+            <option>Partially Paid</option>
+          </select>
+        </div>
+      </div>
+      <br />
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Sl No</th><th>Date</th><th>Project</th><th>Activity</th><th>Category</th>
+              <th>Paid To</th><th>Bill No</th><th>Amount</th><th>Status</th><th>Mode</th>
+              <th>Entered By</th><th>Remarks</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="expenseTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+<script>
+let expenses = JSON.parse(localStorage.getItem('expenses')) || [];
+document.getElementById('date').valueAsDate = new Date();
+
+function saveData() {
+  localStorage.setItem('expenses', JSON.stringify(expenses));
+}
+
+function addExpense() {
+  const expense = {
+    date: document.getElementById('date').value,
+    project: document.getElementById('project').value.trim(),
+    activity: document.getElementById('activity').value.trim(),
+    category: document.getElementById('category').value,
+    paidTo: document.getElementById('paidTo').value.trim(),
+    billNo: document.getElementById('billNo').value.trim(),
+    amount: parseFloat(document.getElementById('amount').value) || 0,
+    status: document.getElementById('status').value,
+    mode: document.getElementById('mode').value,
+    enteredBy: document.getElementById('enteredBy').value.trim(),
+    remarks: document.getElementById('remarks').value.trim()
+  };
+
+  if (!expense.project || !expense.activity || !expense.paidTo || expense.amount <= 0) {
+    alert('Please fill Project, Activity, Paid To and Amount.');
+    return;
+  }
+
+  expenses.push(expense);
+  saveData();
+  renderAll();
+  clearForm();
+}
+
+function clearForm() {
+  document.getElementById('activity').value = '';
+  document.getElementById('paidTo').value = '';
+  document.getElementById('billNo').value = '';
+  document.getElementById('amount').value = '';
+  document.getElementById('remarks').value = '';
+}
+
+
+function updatePaymentStatus(index) {
+  const current = expenses[index].status;
+  const newStatus = prompt(
+    'Update payment status:\nType: Paid / Unpaid / Partially Paid',
+    current
+  );
+
+  if (!newStatus) return;
+
+  const cleanStatus = newStatus.trim().toLowerCase();
+  let finalStatus = '';
+
+  if (cleanStatus === 'paid') finalStatus = 'Paid';
+  else if (cleanStatus === 'unpaid') finalStatus = 'Unpaid';
+  else if (cleanStatus === 'partially paid' || cleanStatus === 'partial') finalStatus = 'Partially Paid';
+  else {
+    alert('Invalid status. Please type Paid, Unpaid, or Partially Paid.');
+    return;
+  }
+
+  expenses[index].status = finalStatus;
+  saveData();
+  renderAll();
+}
+
+function markAsPaid(index) {
+  if (confirm('Mark this entry as Paid?')) {
+    expenses[index].status = 'Paid';
+    saveData();
+    renderAll();
+  }
+}
+
+function deleteExpense(index) {
+  if (confirm('Delete this entry?')) {
+    expenses.splice(index, 1);
+    saveData();
+    renderAll();
+  }
+}
+
+function getFilteredExpenses() {
+  const search = document.getElementById('search').value.toLowerCase();
+  const selectedProject = document.getElementById('projectFilter').value;
+  const selectedStatus = document.getElementById('statusFilter').value;
+
+  return expenses
+    .map((e, index) => ({...e, originalIndex: index}))
+    .filter(e => {
+      const rowText = Object.values(e).join(' ').toLowerCase();
+      const matchSearch = rowText.includes(search);
+      const matchProject = !selectedProject || e.project === selectedProject;
+      const matchStatus = !selectedStatus || e.status === selectedStatus;
+      return matchSearch && matchProject && matchStatus;
+    });
+}
+
+function updateProjectFilter() {
+  const current = document.getElementById('projectFilter').value;
+  const projects = [...new Set(expenses.map(e => e.project).filter(Boolean))].sort();
+  const select = document.getElementById('projectFilter');
+  select.innerHTML = '<option value="">All Projects</option>';
+  projects.forEach(p => {
+    select.innerHTML += `<option value="${p}">${p}</option>`;
+  });
+  select.value = projects.includes(current) ? current : '';
+}
+
+function renderExpenseTable() {
+  const tbody = document.getElementById('expenseTable');
+  tbody.innerHTML = '';
+
+  getFilteredExpenses().forEach((e, i) => {
+    let statusClass = e.status === 'Paid' ? 'paid' : e.status === 'Partially Paid' ? 'partial' : 'unpaid';
+    tbody.innerHTML += `
+      <tr>
+        <td>${i + 1}</td><td>${e.date}</td><td>${e.project}</td><td>${e.activity}</td>
+        <td>${e.category}</td><td>${e.paidTo}</td><td>${e.billNo}</td><td>${e.amount.toFixed(2)}</td>
+        <td class="${statusClass}">${e.status}</td><td>${e.mode}</td><td>${e.enteredBy}</td><td>${e.remarks}</td>
+        <td>
+          <button class="btn-blue btn-small" onclick="updatePaymentStatus(${e.originalIndex})">Update Status</button>
+          <button class="btn-small" onclick="markAsPaid(${e.originalIndex})">Mark Paid</button>
+          <button class="btn-danger btn-small" onclick="deleteExpense(${e.originalIndex})">Delete</button>
+        </td>
+      </tr>`;
+  });
+}
+
+function renderSummary() {
+  const filtered = getFilteredExpenses();
+  let total = 0, paid = 0, unpaid = 0;
+
+  filtered.forEach(e => {
+    total += e.amount;
+    if (e.status === 'Paid') paid += e.amount;
+    if (e.status === 'Unpaid' || e.status === 'Partially Paid') unpaid += e.amount;
+  });
+
+  document.getElementById('totalExpense').innerText = total.toFixed(2);
+  document.getElementById('totalPaid').innerText = paid.toFixed(2);
+  document.getElementById('totalUnpaid').innerText = unpaid.toFixed(2);
+  document.getElementById('entryCount').innerText = filtered.length;
+}
+
+function renderProjectSummary() {
+  const data = {};
+  expenses.forEach(e => {
+    if (!data[e.project]) data[e.project] = {total: 0, paid: 0, unpaid: 0, count: 0};
+    data[e.project].total += e.amount;
+    if (e.status === 'Paid') data[e.project].paid += e.amount;
+    if (e.status === 'Unpaid' || e.status === 'Partially Paid') data[e.project].unpaid += e.amount;
+    data[e.project].count += 1;
+  });
+
+  const tbody = document.getElementById('projectSummaryTable');
+  tbody.innerHTML = '';
+  Object.keys(data).sort().forEach((project, i) => {
+    const p = data[project];
+    tbody.innerHTML += `
+      <tr>
+        <td>${i + 1}</td>
+        <td>${project}</td>
+        <td>${p.total.toFixed(2)}</td>
+        <td class="paid">${p.paid.toFixed(2)}</td>
+        <td class="unpaid">${p.unpaid.toFixed(2)}</td>
+        <td>${p.count}</td>
+      </tr>`;
+  });
+}
+
+
+function updateSuggestions() {
+  const fields = [
+    { key: 'project', listId: 'projectSuggestions' },
+    { key: 'activity', listId: 'activitySuggestions' },
+    { key: 'paidTo', listId: 'vendorSuggestions' },
+    { key: 'enteredBy', listId: 'enteredBySuggestions' }
+  ];
+
+  fields.forEach(field => {
+    const values = [...new Set(
+      expenses
+        .map(e => e[field.key])
+        .filter(v => v && v.trim() !== '')
+    )].sort();
+
+    const datalist = document.getElementById(field.listId);
+    if (!datalist) return;
+
+    datalist.innerHTML = '';
+    values.forEach(value => {
+      datalist.innerHTML += `<option value="${value}"></option>`;
+    });
+  });
+}
+
+function renderAll() {
+  updateSuggestions();
+  updateProjectFilter();
+  renderExpenseTable();
+  renderSummary();
+  renderProjectSummary();
+}
+
+function downloadCSV() {
+  let csv = 'Sl No,Date,Project,Activity,Category,Paid To,Bill No,Amount,Status,Mode,Entered By,Remarks\n';
+  expenses.forEach((e, i) => {
+    csv += `${i + 1},"${e.date}","${e.project}","${e.activity}","${e.category}","${e.paidTo}","${e.billNo}",${e.amount},"${e.status}","${e.mode}","${e.enteredBy}","${e.remarks}"\n`;
+  });
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'construction_expenses.csv';
+  link.click();
+}
+
+function clearAll() {
+  if (confirm('This will delete all saved entries from this browser. Continue?')) {
+    expenses = [];
+    saveData();
+    renderAll();
+  }
+}
+
+renderAll();
+</script>
+</body>
+</html>
